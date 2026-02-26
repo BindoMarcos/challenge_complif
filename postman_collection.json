@@ -1,0 +1,562 @@
+{
+  "info": {
+    "name": "Complif API",
+    "description": "Portal de Onboarding de Empresas — Colección completa de endpoints",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3001", "type": "string" },
+    { "key": "access_token", "value": "", "type": "string" },
+    { "key": "business_id", "value": "", "type": "string" },
+    { "key": "document_id", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accessToken) {",
+                  "  pm.collectionVariables.set('access_token', res.accessToken);",
+                  "  pm.test('Login exitoso', () => pm.response.to.have.status(200));",
+                  "  pm.test('Token recibido', () => pm.expect(res.accessToken).to.be.a('string'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@complif.com\",\n  \"password\": \"admin123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (Viewer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"viewer@complif.com\",\n  \"password\": \"viewer123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Me (perfil actual)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/auth/me"
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/auth/refresh"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/auth/logout"
+          }
+        },
+        {
+          "name": "Login — Email inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Debe retornar 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"no-es-un-email\",\n  \"password\": \"admin123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login — Credenciales incorrectas (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Debe retornar 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@complif.com\",\n  \"password\": \"wrongpassword\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Businesses",
+      "item": [
+        {
+          "name": "Crear empresa (bajo riesgo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) {",
+                  "  pm.collectionVariables.set('business_id', res.id);",
+                  "  pm.test('Empresa creada', () => pm.response.to.have.status(201));",
+                  "  pm.test('Tiene risk score', () => pm.expect(res.riskScore).to.be.a('number'));",
+                  "  pm.test('Estado inicial correcto', () => pm.expect(['pending','in_review']).to.include(res.status));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/businesses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"TechCorp SA\",\n  \"taxId\": \"30-71234567-9\",\n  \"taxIdType\": \"CUIT\",\n  \"country\": \"AR\",\n  \"industry\": \"technology\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear empresa (alto riesgo — debería ir a in_review)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/businesses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Casino Internacional\",\n  \"taxId\": \"30-82345678-1\",\n  \"taxIdType\": \"CUIT\",\n  \"country\": \"IR\",\n  \"industry\": \"casino\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar empresas (sin filtros)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Tiene data y total', () => {",
+                  "  pm.expect(res.data).to.be.an('array');",
+                  "  pm.expect(res.total).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses"
+          }
+        },
+        {
+          "name": "Listar empresas — filtro por estado pending",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/businesses?status=pending&page=1&limit=10",
+              "query": [
+                { "key": "status", "value": "pending" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar empresas — filtro por nombre",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/businesses?name=Tech",
+              "query": [{ "key": "name", "value": "Tech" }]
+            }
+          }
+        },
+        {
+          "name": "Listar empresas — filtro por país",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": {
+              "raw": "{{base_url}}/businesses?country=AR",
+              "query": [{ "key": "country", "value": "AR" }]
+            }
+          }
+        },
+        {
+          "name": "Detalle de empresa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Tiene statusHistory', () => pm.expect(res.statusHistory).to.be.an('array'));",
+                  "pm.test('Tiene documents', () => pm.expect(res.documents).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses/{{business_id}}"
+          }
+        },
+        {
+          "name": "Cambiar estado — approved",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/businesses/{{business_id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"approved\",\n  \"notes\": \"Documentación completa y válida\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado — rejected",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/businesses/{{business_id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"rejected\",\n  \"notes\": \"CUIT no verificable en registros oficiales\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado — in_review",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/businesses/{{business_id}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_review\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Calcular / recalcular risk score",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Score entre 0 y 100', () => {",
+                  "  pm.expect(res.score).to.be.at.least(0);",
+                  "  pm.expect(res.score).to.be.at.most(100);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses/{{business_id}}/risk"
+          }
+        },
+        {
+          "name": "Crear empresa — viewer sin permiso (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Viewer no puede crear empresas (403)', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/businesses",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test\",\n  \"taxId\": \"30-71234567-9\",\n  \"taxIdType\": \"CUIT\",\n  \"country\": \"AR\",\n  \"industry\": \"technology\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Empresa no encontrada (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses/00000000-0000-0000-0000-000000000000"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documents",
+      "item": [
+        {
+          "name": "Subir certificado fiscal (PDF)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.id) {",
+                  "  pm.collectionVariables.set('document_id', res.id);",
+                  "  pm.test('Documento subido', () => pm.response.to.have.status(201));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses/{{business_id}}/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "/path/to/certificado_fiscal.pdf", "description": "Reemplazar con ruta real al archivo" },
+                { "key": "type", "value": "fiscal_certificate", "type": "text" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subir constancia de inscripción",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses/{{business_id}}/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "/path/to/constancia.pdf" },
+                { "key": "type", "value": "registration_certificate", "type": "text" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Subir póliza de seguro",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses/{{business_id}}/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "/path/to/poliza.pdf" },
+                { "key": "type", "value": "insurance_policy", "type": "text" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar documentos de empresa",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Es array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/businesses/{{business_id}}/documents"
+          }
+        },
+        {
+          "name": "Obtener URL firmada para preview",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const res = pm.response.json();",
+                  "pm.test('Tiene URL', () => pm.expect(res.url).to.include('http'));",
+                  "pm.test('Tiene expiresIn', () => pm.expect(res.expiresIn).to.equal(3600));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/documents/{{document_id}}/presigned-url"
+          }
+        },
+        {
+          "name": "Eliminar documento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tiene mensaje', () => pm.expect(pm.response.json().message).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": "{{base_url}}/documents/{{document_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "CUIT Validator (microservicio :3002)",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:3002/health"
+          }
+        },
+        {
+          "name": "Validar CUIT válido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('valid = true', () => pm.expect(pm.response.json().valid).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "http://localhost:3002/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxId\": \"30-71234567-9\",\n  \"type\": \"CUIT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Validar CUIT inválido",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('valid = false', () => pm.expect(pm.response.json().valid).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "http://localhost:3002/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxId\": \"12345\",\n  \"type\": \"CUIT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Validar RFC mexicano",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "http://localhost:3002/validate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"taxId\": \"ABC010101AB1\",\n  \"type\": \"RFC\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
