@@ -131,7 +131,7 @@ src/
 
 ## Variables de entorno críticas
 
-Ver `.env.example` en la raíz del proyecto. Las más importantes:
+Ver `.env` en la raíz del proyecto. Las más importantes:
 
 | Variable | Dónde se usa |
 |----------|-------------|

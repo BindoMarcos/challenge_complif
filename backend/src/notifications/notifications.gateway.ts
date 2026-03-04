@@ -8,7 +8,7 @@ export class NotificationsGateway implements OnGatewayInit {
     private readonly logger = new Logger(NotificationsGateway.name);
 
     afterInit() {
-        this.logger.log('WebSocket gateway iniciado');
+        this.logger.log('WebSocket gateway started');
     }
 
     emitStatusChange(businessId: string, fromStatus: string, toStatus: string, businessName: string) {
@@ -20,7 +20,7 @@ export class NotificationsGateway implements OnGatewayInit {
             timestamp: new Date().toISOString(),
         });
 
-        // Log estructurado
+        // Structured log
         this.logger.log(JSON.stringify({
             event: 'business:statusChange',
             businessId,

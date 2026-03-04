@@ -7,6 +7,7 @@ import { StatusHistory } from './entities/status-history.entity';
 import { RiskModule } from '../risk/risk.module';
 import { CuitValidatorModule } from '../cuit-validator/cuit-validator.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { DocumentsModule } from 'src/documents/documents.module';
 
 @Module({
     imports: [
@@ -14,6 +15,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
         RiskModule,
         CuitValidatorModule,
         NotificationsModule,
+        DocumentsModule
     ],
     controllers: [BusinessesController],
     providers: [BusinessesService],

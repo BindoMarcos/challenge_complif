@@ -38,7 +38,9 @@ export function useCreateBusiness() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: async (formData: FormData) => {
-            const { data } = await apiClient.post<Business>('/businesses', formData);
+            const { data } = await apiClient.post<Business>('/businesses', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+            });
             return data;
         },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['businesses'] }),

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Business } from '../businesses/entities/business.entity';
-import { DocumentType } from 'src/documents/entities/document.entity';
-import { BusinessIndustry } from 'src/businesses/enums/business-industry.enum';
+import { DocumentType } from '../documents/entities/document.entity';
+import { BusinessIndustry } from '../businesses/enums/business-industry.enum';
 
 const HIGH_RISK_COUNTRIES = new Set(['IR', 'KP', 'MM', 'SY', 'CU', 'AF', 'LY', 'SD', 'SS']);
 const HIGH_RISK_INDUSTRIES = new Set([
@@ -21,23 +21,23 @@ export class RiskService {
     let score = 0;
     const details: Record<string, any> = {};
 
-    // País de alto riesgo: +40 puntos
+    // High risk country: +40 points
     if (HIGH_RISK_COUNTRIES.has(business.country)) {
       score += 40;
-      details.country = { risk: 'high', points: 40, reason: 'País sin convenios fiscales' };
+      details.country = { risk: 'high', points: 40, reason: 'Country without tax agreements' };
     } else {
       details.country = { risk: 'low', points: 0 };
     }
 
-    // Industria de alto riesgo: +30 puntos
+    // High risk industry: +30 points
     if (HIGH_RISK_INDUSTRIES.has(business.industry)) {
       score += 30;
-      details.industry = { risk: 'high', points: 30, reason: 'Industria de alto riesgo' };
+      details.industry = { risk: 'high', points: 30, reason: 'High risk industry' };
     } else {
       details.industry = { risk: 'low', points: 0 };
     }
 
-    // Documentación incompleta: +20 puntos por doc faltante (máximo 60)
+    // Incomplete documentation: +20 points per missing doc (maximum 60)
     const uploadedTypes = (business.documents || []).map((d) => d.type);
     const missingDocs = REQUIRED_DOCUMENT_TYPES.filter(t => !uploadedTypes.includes(t));
     const docPoints = Math.min(missingDocs.length * 20, 60);
@@ -48,7 +48,7 @@ export class RiskService {
       points: docPoints,
     };
 
-    // Cap a 100
+    // Cap at 100
     score = Math.min(score, 100);
     details.total = score;
     details.requiresManualReview = score > 70;

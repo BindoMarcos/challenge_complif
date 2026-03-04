@@ -8,7 +8,7 @@ Este archivo documenta todas las decisiones de diseño tomadas durante el desarr
 
 ### Q1: ¿Monorepo o repos separados?
 **Decisión**: Monorepo con carpetas separadas (`frontend/`, `backend/`, `cuit-validator/`, `infrastructure/`).  
-**Justificación**: Para un challenge de esta escala, el monorepo simplifica enormemente el setup local con Docker Compose, facilita la revisión del código y evita complejidad de versionado entre servicios interdependientes. En producción real con equipos grandes, podría justificarse separarlo.
+**Justificación**: Para un challenge de esta escala, el monorepo simplifica el setup local con Docker Compose, facilita la revisión del código y evita complejidad de versionado entre servicios interdependientes. En producción real con equipos grandes, podría justificarse separarlo.
 
 ### Q2: ¿Cómo manejar el storage de documentos en local?
 **Decisión**: MinIO como reemplazo de S3 en desarrollo local.  
@@ -46,11 +46,15 @@ Este archivo documenta todas las decisiones de diseño tomadas durante el desarr
 **Decisión**: Las combinatorias se calculan y persisten **al momento de crear la SIGNATURE_REQUEST** (eager calculation).  
 **Justificación**: Las reglas de firma (RULES) no cambian frecuentemente. Calcular eager permite una consulta simple para ver el estado actual de cada combinatoria, y hace la trazabilidad más explícita. El trade-off es storage adicional, pero con pocas opciones por regla esto es despreciable.
 
+### Q11: ¿Cómo manejar las RULES en el módulo de firma (Parte 1)?
+**Decisión**: Las reglas de firma se almacenan en la tabla `rules` y se asocian a los esquemas de firma.
+**Justificación**: Las reglas de firma son a libre eleccion de cada usuario. Permitiendo que el abanico de opciones sea mayor.  
+
 ---
 
 ## Supuestos
 
-- **Un usuario puede ser solo admin o viewer** (no roles compuestos). En una implementación real, se podría expandir a RBAC granular.
+- **Un usuario puede ser solo admin o viewer** (no roles compuestos). En produccion se podrian implementar roles compuestos u otras herramientas para control de acceso.
 - **Los documentos no se validan en contenido** (solo tipo de archivo y tamaño). En producción se podría integrar un servicio de extracción de datos con OCR.
 - **El risk score no considera el historial de estados previos** de la empresa (solo el estado actual de documentación e información básica).
 - **Las notificaciones WebSocket no requieren autenticación** para simplificar. En producción, el socket debería validar el JWT en el handshake.

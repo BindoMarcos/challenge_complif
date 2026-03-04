@@ -59,7 +59,7 @@ npm run seed              # Poblar con datos de ejemplo
 ```
 
 ## Variables de entorno
-Ver `.env.example` para descripción completa de cada variable.
+Ver `.env` para descripción completa de cada variable.
 
 ## Arquitectura
 Ver `AGENTS.md` para documentación técnica detallada.
@@ -124,5 +124,3 @@ Este es un monorepo con 3 servicios:
 - `documents` — Referencias a archivos en S3
 - `status_history` — Trazabilidad de cambios de estado
 - `refresh_tokens` — Para invalidar tokens en logout
-
-Ver `02_DATABASE.md` para el schema completo.

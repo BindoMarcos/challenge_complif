@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Body, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, UseGuards, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SignaturesService } from './signatures.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -14,67 +14,91 @@ import { CreateSchemaDto, CreateGroupDto, CreateRuleDto } from './dto/create-sch
 @UseGuards(JwtAuthGuard, RolesGuard)
 @ApiBearerAuth()
 export class SignaturesController {
-  constructor(private signaturesService: SignaturesService) {}
+  constructor(private signaturesService: SignaturesService) { }
 
   @Get('faculties')
   @Roles('admin', 'viewer')
-  @ApiOperation({ summary: 'Listar facultades disponibles' })
+  @ApiOperation({ summary: 'List available faculties' })
   listFaculties() {
     return this.signaturesService.listFaculties();
   }
 
   @Post('signature-schemas')
   @Roles('admin')
-  @ApiOperation({ summary: 'Crear esquema de firma para una cuenta' })
+  @ApiOperation({ summary: 'Create signature schema for an account' })
   createSchema(@Body() dto: CreateSchemaDto) {
     return this.signaturesService.createSchema(dto);
   }
 
+  @Get('signature-schemas')
+  @Roles('admin', 'viewer')
+  @ApiOperation({ summary: 'List signature schemas' })
+  listSchemas(@Query('accountId') accountId?: string) {
+    return this.signaturesService.listSchemas(accountId);
+  }
+
   @Get('signature-schemas/:id')
   @Roles('admin', 'viewer')
-  @ApiOperation({ summary: 'Detalle de esquema con grupos y reglas' })
+  @ApiOperation({ summary: 'Get signature schema details' })
   getSchema(@Param('id', ParseUUIDPipe) id: string) {
     return this.signaturesService.getSchema(id);
   }
 
   @Post('signature-schemas/:id/groups')
   @Roles('admin')
-  @ApiOperation({ summary: 'Agregar grupo al esquema' })
+  @ApiOperation({ summary: 'Add group to schema' })
   addGroup(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateGroupDto) {
     return this.signaturesService.addGroup(id, dto);
   }
 
   @Post('signature-schemas/:id/rules')
   @Roles('admin')
-  @ApiOperation({ summary: 'Configurar regla de firma' })
+  @ApiOperation({ summary: 'Create signature rule' })
   createRule(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CreateRuleDto) {
     return this.signaturesService.createRule(id, dto);
   }
 
   @Post('signature-requests')
   @Roles('admin')
-  @ApiOperation({ summary: 'Crear solicitud de firma' })
+  @ApiOperation({ summary: 'Create signature request' })
   createRequest(@Body() dto: CreateSignatureRequestDto, @CurrentUser() user: any) {
     return this.signaturesService.createSignatureRequest(dto, user.id);
   }
 
+  @Get('signature-requests')
+  @Roles('admin', 'viewer')
+  @ApiOperation({ summary: 'List signature requests' })
+  listRequests(
+    @Query('accountId') accountId?: string,
+    @Query('status') status?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.signaturesService.listSignatureRequests(
+      accountId,
+      status,
+      page ? parseInt(page, 10) : 1,
+      limit ? parseInt(limit, 10) : 20,
+    );
+  }
+
   @Get('signature-requests/:id')
   @Roles('admin', 'viewer')
-  @ApiOperation({ summary: 'Ver estado de solicitud de firma' })
+  @ApiOperation({ summary: 'Get signature request status' })
   getRequest(@Param('id', ParseUUIDPipe) id: string) {
     return this.signaturesService.getSignatureRequest(id);
   }
 
   @Post('signature-requests/:id/sign')
   @Roles('admin')
-  @ApiOperation({ summary: 'Registrar firma' })
+  @ApiOperation({ summary: 'Register signature' })
   sign(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RegisterSignatureDto) {
     return this.signaturesService.registerSignature(id, dto);
   }
 
   @Get('signature-requests/:id/combinations')
   @Roles('admin', 'viewer')
-  @ApiOperation({ summary: 'Listar combinatorias posibles/cumplidas' })
+  @ApiOperation({ summary: 'Get possible/completed combinations' })
   getCombinations(@Param('id', ParseUUIDPipe) id: string) {
     return this.signaturesService.getCombinations(id);
   }

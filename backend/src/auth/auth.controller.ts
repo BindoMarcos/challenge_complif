@@ -10,10 +10,10 @@ import { UnauthorizedException } from '@nestjs/common';
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(private authService: AuthService) { }
 
   @Post('login')
-  @ApiOperation({ summary: 'Login con email y contraseña' })
+  @ApiOperation({ summary: 'Login with email and password' })
   async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
@@ -31,7 +31,7 @@ export class AuthController {
   }
 
   @Post('refresh')
-  @ApiOperation({ summary: 'Renovar access token' })
+  @ApiOperation({ summary: 'Refresh access token' })
   async refresh(@Req() req: Request) {
     const refreshToken = (req as any).cookies?.refresh_token;
     if (!refreshToken) throw new UnauthorizedException('No refresh token');
@@ -41,18 +41,18 @@ export class AuthController {
   @Post('logout')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Cerrar sesión' })
+  @ApiOperation({ summary: 'Logout' })
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const refreshToken = (req as any).cookies?.refresh_token;
     if (refreshToken) await this.authService.logout(refreshToken);
     res.clearCookie('refresh_token');
-    return { message: 'Logout exitoso' };
+    return { message: 'Successful logout' };
   }
 
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Obtener usuario actual' })
+  @ApiOperation({ summary: 'Get current user' })
   getMe(@CurrentUser() user: any) {
     return user;
   }

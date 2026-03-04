@@ -14,7 +14,7 @@ export class AuthService {
     @InjectRepository(RefreshToken) private tokenRepo: Repository<RefreshToken>,
     private jwtService: JwtService,
     private configService: ConfigService,
-  ) {}
+  ) { }
 
   async login(email: string, password: string): Promise<{ accessToken: string; refreshToken: string; user: Partial<User> }> {
     const user = await this.userRepo.findOne({
@@ -23,7 +23,7 @@ export class AuthService {
     });
 
     if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
-      throw new UnauthorizedException('Credenciales inválidas');
+      throw new UnauthorizedException('Invalid credentials');
     }
 
     const payload = { sub: user.id, email: user.email, role: user.role };
@@ -55,7 +55,7 @@ export class AuthService {
         secret: this.configService.get('JWT_REFRESH_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException('Refresh token inválido o expirado');
+      throw new UnauthorizedException('Refresh token invalid or expired');
     }
 
     const tokens = await this.tokenRepo.find({
@@ -70,7 +70,7 @@ export class AuthService {
       }),
     ).catch(() => null);
 
-    if (!validToken) throw new UnauthorizedException('Refresh token revocado');
+    if (!validToken) throw new UnauthorizedException('Refresh token revoked');
 
     const newPayload = { sub: payload.sub, email: payload.email, role: payload.role };
     const accessToken = this.jwtService.sign(newPayload, {

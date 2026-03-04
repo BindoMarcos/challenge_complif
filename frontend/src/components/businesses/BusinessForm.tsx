@@ -22,7 +22,7 @@ type FormData = z.infer<typeof schema>;
 export function BusinessForm() {
     const router = useRouter();
     const { mutateAsync, isPending } = useCreateBusiness();
-    const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
+    const { register, handleSubmit, setValue, formState: { errors } } = useForm<FormData>({
         resolver: zodResolver(schema),
     });
 
@@ -110,7 +110,7 @@ export function BusinessForm() {
                             accept=".pdf,.jpg,.png"
                             onChange={(e) => {
                                 if (e.target.files?.[0]) {
-                                    // register maneja archivos via setValue si usás Controller
+                                    setValue(field as keyof FormData, e.target.files[0]);
                                 }
                             }}
                             className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-blue-50 file:text-blue-700"

@@ -29,7 +29,8 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   await app.listen(process.env.PORT || 3001);
-  console.log(`🚀 Backend corriendo en http://localhost:${process.env.PORT || 3001}`);
-  console.log(`📖 Swagger en http://localhost:${process.env.PORT || 3001}/api/docs`);
+  console.log(`Backend corriendo en http://localhost:${process.env.PORT || 3001}`);
+  console.log(`Swagger en http://localhost:${process.env.PORT || 3001}/api/docs`);
+  console.log(`Frontend corriendo en ${process.env.FRONTEND_URL || 'http://localhost:3000'}`);
 }
 bootstrap();

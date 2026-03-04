@@ -29,7 +29,7 @@ export class SignaturesService {
     @InjectRepository(CombinationRequirement) private combReqRepo: Repository<CombinationRequirement>,
     @InjectRepository(SignatureEvent) private eventRepo: Repository<SignatureEvent>,
     @InjectRepository(Signer) private signerRepo: Repository<Signer>,
-  ) {}
+  ) { }
 
   async listFaculties() {
     return this.facultyRepo.find({ where: { isActive: true } });
@@ -39,27 +39,34 @@ export class SignaturesService {
     return this.schemaRepo.save(dto);
   }
 
+  async listSchemas(accountId?: string) {
+    return this.schemaRepo.find({
+      where: accountId ? { accountId } : {},
+      relations: ['groups', 'rules', 'rules.faculty'],
+      order: { createdAt: 'DESC' },
+    });
+  }
+
   async getSchema(id: string) {
     const schema = await this.schemaRepo.findOne({
       where: { id },
-      relations: ['groups', 'groups.signers', 'rules', 'rules.faculty', 'rules.options', 'rules.options.requirements', 'rules.options.requirements.group'],
+      relations: ['groups', 'groups.signers', 'rules', 'rules.faculty', 'rules.options', 'rules.options.requirements', 'rules.options.requirements.group', 'rules.options.requirements.group.signers'],
     });
-    if (!schema) throw new NotFoundException('Schema no encontrado');
+    if (!schema) throw new NotFoundException('Schema not found');
     return schema;
   }
 
   async addGroup(schemaId: string, dto: { name: string; description?: string }) {
     const schema = await this.schemaRepo.findOne({ where: { id: schemaId } });
-    if (!schema) throw new NotFoundException('Schema no encontrado');
+    if (!schema) throw new NotFoundException('Schema not found');
     return this.groupRepo.save({ schemaId, ...dto });
   }
 
   async createRule(schemaId: string, dto: { facultyId: string; description?: string; options: { requirements: { groupId: string; requiredCount: number }[] }[] }) {
     const schema = await this.schemaRepo.findOne({ where: { id: schemaId } });
-    if (!schema) throw new NotFoundException('Schema no encontrado');
+    if (!schema) throw new NotFoundException('Schema not found');
 
     const rule = await this.ruleRepo.save({ schema, faculty: { id: dto.facultyId }, description: dto.description });
-
     for (const optDto of dto.options) {
       const option = await this.optionRepo.save({ rule });
       for (const reqDto of optDto.requirements) {
@@ -71,12 +78,11 @@ export class SignaturesService {
   }
 
   async createSignatureRequest(dto: CreateSignatureRequestDto, userId: string) {
-    // Find the rule for this schema + faculty
     const rule = await this.ruleRepo.findOne({
       where: { schema: { id: dto.schemaId }, faculty: { id: dto.facultyId } },
-      relations: ['options', 'options.requirements'],
+      relations: ['options', 'options.requirements', 'options.requirements.group'],
     });
-    if (!rule) throw new BadRequestException('No hay regla definida para esta facultad en este schema');
+    if (!rule) throw new BadRequestException('No rule defined for this faculty in this schema');
 
     const sigReq = await this.sigReqRepo.save({
       account: { id: dto.accountId },
@@ -106,10 +112,46 @@ export class SignaturesService {
   async getSignatureRequest(id: string) {
     const req = await this.sigReqRepo.findOne({
       where: { id },
-      relations: ['account', 'faculty', 'combinations', 'combinations.ruleOption', 'combinations.requirements', 'combinations.requirements.group', 'events', 'events.signer'],
+      relations: [
+        'account', 'faculty', 'schema', 'schema.groups', 'schema.groups.signers',
+        'combinations', 'combinations.ruleOption', 'combinations.requirements', 'combinations.requirements.group',
+        'events', 'events.signer', 'events.signer.group', 'events.signer.user',
+      ],
     });
-    if (!req) throw new NotFoundException('Solicitud de firma no encontrada');
-    return req;
+    if (!req) throw new NotFoundException('Signature request not found');
+
+    // Serialize events with flat fields expected by the frontend
+    const serialized = {
+      ...req,
+      events: (req.events ?? []).map((e) => ({
+        id: e.id,
+        signerId: e.signer?.id,
+        signerName: e.signer?.user?.name ?? e.signer?.id ?? 'Unknown',
+        groupId: e.signer?.group?.id,
+        groupName: e.signer?.group?.name ?? 'Unknown',
+        signedAt: e.signedAt,
+        ipAddress: e.ipAddress,
+        signatureHash: e.signatureHash,
+      })),
+    };
+
+    return serialized;
+  }
+
+  async listSignatureRequests(accountId?: string, status?: string, page = 1, limit = 20) {
+    const where: any = {};
+    if (accountId) where.account = { id: accountId };
+    if (status) where.status = status;
+
+    const [items, total] = await this.sigReqRepo.findAndCount({
+      where,
+      relations: ['account', 'faculty', 'schema'],
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+
+    return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
   }
 
   async registerSignature(requestId: string, dto: RegisterSignatureDto) {
@@ -117,15 +159,19 @@ export class SignaturesService {
       where: { id: requestId },
       relations: ['combinations', 'combinations.requirements', 'combinations.requirements.group', 'events'],
     });
-    if (!sigReq) throw new NotFoundException('Solicitud no encontrada');
-    if (sigReq.status === SignatureRequestStatus.COMPLETED) throw new BadRequestException('La solicitud ya fue completada');
+    if (!sigReq) throw new NotFoundException('Signature request not found');
+    if (sigReq.status === SignatureRequestStatus.COMPLETED) throw new BadRequestException('The signature request has already been completed');
+    if (sigReq.status === SignatureRequestStatus.CANCELLED || sigReq.status === SignatureRequestStatus.EXPIRED) {
+      throw new BadRequestException(`The signature request is ${sigReq.status}`);
+    }
 
     // Check signer hasn't already signed
-    const alreadySigned = sigReq.events?.some((e) => (e as any).signer?.id === dto.signerId || (e as any).signerId === dto.signerId);
-    if (alreadySigned) throw new BadRequestException('Este firmante ya firmó esta solicitud');
+    const prevEvents = await this.eventRepo.find({ where: { signatureRequest: { id: requestId } }, relations: ['signer'] });
+    const alreadySigned = prevEvents.some((e) => e.signer?.id === dto.signerId);
+    if (alreadySigned) throw new BadRequestException('This signer has already signed this request');
 
-    const signer = await this.signerRepo.findOne({ where: { id: dto.signerId }, relations: ['group'] });
-    if (!signer) throw new NotFoundException('Firmante no encontrado');
+    const signer = await this.signerRepo.findOne({ where: { id: dto.signerId }, relations: ['group', 'user'] });
+    if (!signer) throw new NotFoundException('Signer not found');
 
     // Register the event
     await this.eventRepo.save({
@@ -136,9 +182,11 @@ export class SignaturesService {
     });
 
     // Update status to in_progress
-    if (sigReq.status === SignatureRequestStatus.PENDING) {
-      sigReq.status = SignatureRequestStatus.IN_PROGRESS;
-      await this.sigReqRepo.save(sigReq);
+    if (sigReq.status === SignatureRequestStatus.PENDING || sigReq.status === SignatureRequestStatus.IN_PROGRESS) {
+      if (sigReq.status === SignatureRequestStatus.PENDING) {
+        sigReq.status = SignatureRequestStatus.IN_PROGRESS;
+        await this.sigReqRepo.save(sigReq);
+      }
     }
 
     // Update combination requirements

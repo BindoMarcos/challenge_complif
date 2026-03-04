@@ -83,6 +83,7 @@ services:
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-minioadmin}
       AWS_S3_BUCKET: ${AWS_S3_BUCKET:-complif-documents}
       AWS_ENDPOINT: http://minio:9000
+      AWS_ENDPOINT_PUBLIC: http://localhost:9000 # Se usa para las Url del buscador / browser
       AWS_REGION: us-east-1
       CUIT_VALIDATOR_URL: http://cuit-validator:3002
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
@@ -98,7 +99,7 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: sh -c "npm run migration:run && npm run seed && npm run start:dev"
+    command: sh -c "npm run migration:run && npm run seed && npm run start:dev --no-watch-extensions seed"
     networks:
       - complif-network
 

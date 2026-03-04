@@ -19,6 +19,11 @@ export async function fetchBusiness(id: string): Promise<Business> {
   return data;
 }
 
+export async function findAllSimple(): Promise<{ id: string; name: string }[]> {
+  const { data } = await apiClient.get<{ id: string; name: string }[]>('/businesses/simple');
+  return data;
+}
+
 export async function createBusiness(payload: CreateBusinessPayload): Promise<Business> {
   const { data } = await apiClient.post<Business>('/businesses', payload);
   return data;

@@ -1,6 +1,8 @@
 import { seedBusinesses } from './businesses.seed';
 
-seedBusinesses().catch((err) => {
-  console.error('Seed failed:', err);
-  process.exit(1);
-});
+seedBusinesses()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error('Seed failed:', err);
+    process.exit(1);
+  });

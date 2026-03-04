@@ -18,7 +18,6 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 export class DocumentsController {
     constructor(private readonly documentsService: DocumentsService) { }
 
-    // ── POST /businesses/:id/documents ──────────────────────────────
     @Post('businesses/:id/documents')
     @Roles('admin')
     @UseInterceptors(
@@ -28,13 +27,13 @@ export class DocumentsController {
             fileFilter: (_, file, cb) => {
                 const allowed = ['application/pdf', 'image/jpeg', 'image/png'];
                 if (!allowed.includes(file.mimetype)) {
-                    return cb(new Error('Solo se permiten PDF, JPG o PNG'), false);
+                    return cb(new Error('Only PDF, JPG or PNG are allowed'), false);
                 }
                 cb(null, true);
             },
         }),
     )
-    @ApiOperation({ summary: 'Subir documento a una empresa' })
+    @ApiOperation({ summary: 'Upload document to a company' })
     @ApiConsumes('multipart/form-data')
     @ApiBody({
         schema: {
@@ -55,31 +54,28 @@ export class DocumentsController {
         @Body('type') type: string,
         @CurrentUser() user: { id: string },
     ) {
-        if (!file) throw new Error('Archivo requerido');
+        if (!file) throw new Error('File required');
         return this.documentsService.upload(businessId, file, type, user.id);
     }
 
-    // ── GET /businesses/:id/documents ───────────────────────────────
     @Get('businesses/:id/documents')
     @Roles('admin', 'viewer')
-    @ApiOperation({ summary: 'Listar documentos de una empresa' })
+    @ApiOperation({ summary: 'List documents of a company' })
     findAll(@Param('id', ParseUUIDPipe) businessId: string) {
         return this.documentsService.findAll(businessId);
     }
 
-    // ── GET /documents/:id/presigned-url ────────────────────────────
     @Get('documents/:id/presigned-url')
     @Roles('admin', 'viewer')
-    @ApiOperation({ summary: 'Obtener URL temporal para descargar/previsualizar un documento' })
+    @ApiOperation({ summary: 'Get temporary URL to download/preview a document' })
     async getPresignedUrl(@Param('id', ParseUUIDPipe) id: string) {
         const url = await this.documentsService.getPresignedUrl(id);
         return { url, expiresIn: 3600 };
     }
 
-    // ── DELETE /documents/:id ────────────────────────────────────────
     @Delete('documents/:id')
     @Roles('admin')
-    @ApiOperation({ summary: 'Eliminar un documento' })
+    @ApiOperation({ summary: 'Delete a document' })
     remove(@Param('id', ParseUUIDPipe) id: string) {
         return this.documentsService.remove(id);
     }

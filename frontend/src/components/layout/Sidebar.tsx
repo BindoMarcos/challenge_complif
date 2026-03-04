@@ -5,9 +5,11 @@ import { useAuth } from '@/lib/hooks/useAuth';
 import {
     BuildingOffice2Icon, HomeIcon, ArrowRightOnRectangleIcon,
 } from '@heroicons/react/24/outline';
+import { PenLine } from 'lucide-react';
 
 const navItems = [
     { href: '/businesses', label: 'Empresas', icon: BuildingOffice2Icon },
+    { href: '/signatures', icon: PenLine, label: 'Firmas' }
 ];
 
 export function Sidebar() {
@@ -28,8 +30,8 @@ export function Sidebar() {
                         key={href}
                         href={href}
                         className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${pathname.startsWith(href)
-                                ? 'bg-blue-50 text-blue-700 font-medium'
-                                : 'text-gray-600 hover:bg-gray-50'
+                            ? 'bg-blue-50 text-blue-700 font-medium'
+                            : 'text-gray-600 hover:bg-gray-50'
                             }`}
                     >
                         <Icon className="w-4 h-4" />

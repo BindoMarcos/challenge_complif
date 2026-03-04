@@ -13,6 +13,6 @@ import { RiskModule } from '../risk/risk.module';
     ],
     controllers: [DocumentsController],
     providers: [DocumentsService],
-    exports: [DocumentsService],
+    exports: [DocumentsService, TypeOrmModule],
 })
 export class DocumentsModule { }
