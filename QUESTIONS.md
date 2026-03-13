@@ -40,15 +40,11 @@ Este archivo documenta todas las decisiones de diseño tomadas durante el desarr
 
 ### Q9: ¿TypeORM o Prisma?
 **Decisión**: TypeORM.  
-**Justificación**: El challenge menciona NestJS, y TypeORM es el ORM más integrado con NestJS (`@nestjs/typeorm`). Prisma sería igualmente válido pero requiere una capa adicional de adaptación.
+**Justificación**: El challenge menciona NestJS, y TypeORM es el ORM más integrado con NestJS (`@nestjs/typeorm`).
 
 ### Q10: ¿Cómo manejar las COMBINATIONS en el módulo de firma (Parte 1)?
 **Decisión**: Las combinatorias se calculan y persisten **al momento de crear la SIGNATURE_REQUEST** (eager calculation).  
-**Justificación**: Las reglas de firma (RULES) no cambian frecuentemente. Calcular eager permite una consulta simple para ver el estado actual de cada combinatoria, y hace la trazabilidad más explícita. El trade-off es storage adicional, pero con pocas opciones por regla esto es despreciable.
-
-### Q11: ¿Cómo manejar las RULES en el módulo de firma (Parte 1)?
-**Decisión**: Las reglas de firma se almacenan en la tabla `rules` y se asocian a los esquemas de firma.
-**Justificación**: Las reglas de firma son a libre eleccion de cada usuario. Permitiendo que el abanico de opciones sea mayor.  
+**Justificación**: Las reglas de firma (RULES) no cambian frecuentemente, pero son a libre eleccion de cada usuario. Permitiendo que el abanico de opciones sea mayor. Calcular eager permite una consulta simple para ver el estado actual de cada combinatoria, y hace la trazabilidad más explícita. El trade-off es storage adicional, pero con pocas opciones por regla esto es despreciable.
 
 ---
 
